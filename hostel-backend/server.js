@@ -1,11 +1,12 @@
+
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
-const dns = require("dns");
-
 require("dotenv").config();
 
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
+// =====================================================
+// IMPORT ROUTES
+// =====================================================
 
 const authRoutes = require("./routes/authRoutes");
 const roomRoutes = require("./routes/roomRoutes");
@@ -22,11 +23,40 @@ const contactAdminRoutes = require("./routes/contactAdminRoutes");
 const reportRoutes = require("./routes/reportRoutes");
 const residentRoutes = require("./routes/residentRoutes");
 
+// =====================================================
+// INITIALIZE EXPRESS
+// =====================================================
+
 const app = express();
 
 const PORT = process.env.PORT || 5000;
 
-app.use(cors({ origin: true, credentials: true }));
+// =====================================================
+// CORS CONFIGURATION
+// =====================================================
+
+const allowedOrigins = [
+  process.env.CLIENT_URL,
+  "http://localhost:5173",
+  "http://localhost:4173",
+].filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Not allowed by CORS"));
+    },
+    credentials: true,
+  })
+);
+
+// =====================================================
+// MIDDLEWARE
+// =====================================================
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -36,41 +66,28 @@ app.use(express.urlencoded({ extended: true }));
 // =====================================================
 
 app.use("/api/auth", authRoutes);
-
 app.use("/api/users", userRoutes);
-
 app.use("/api/rooms", roomRoutes);
-
 app.use("/api/complaints", complaintRoutes);
-
 app.use("/api/invoices", invoiceRoutes);
-
 app.use("/api/discounts", discountRoutes);
-
 app.use("/api/expenses", expenseRoutes);
-
 app.use("/api/financial", financialRoutes);
-
 app.use("/api/notifications", notificationRoutes);
-
 app.use("/api/messages", messageRoutes);
-
 app.use("/api/backups", backupRoutes);
-
 app.use("/api/contact-admin", contactAdminRoutes);
-
 app.use("/api/reports", reportRoutes);
-
 app.use("/api/residents", residentRoutes);
 
 // =====================================================
-// HOME
+// HOME ROUTE
 // =====================================================
 
 app.get("/", (req, res) => {
-  res.json({
+  res.status(200).json({
     success: true,
-    message: "Hostel Management API is Running...",
+    message: "Hostel Hub Management API is running!",
   });
 });
 
@@ -79,12 +96,13 @@ app.get("/", (req, res) => {
 // =====================================================
 
 app.get("/api/health", (req, res) => {
-  res.json({
+  res.status(200).json({
     success: true,
-    message: "Hostel Management API is healthy",
-
+    message: "Hostel Hub Management API is healthy",
     database:
-      mongoose.connection.readyState === 1 ? "connected" : "disconnected",
+      mongoose.connection.readyState === 1
+        ? "connected"
+        : "disconnected",
   });
 });
 
@@ -100,7 +118,7 @@ app.use((req, res) => {
 });
 
 // =====================================================
-// ERROR HANDLER
+// GLOBAL ERROR HANDLER
 // =====================================================
 
 app.use((err, req, res, next) => {
@@ -113,18 +131,26 @@ app.use((err, req, res, next) => {
 });
 
 // =====================================================
-// DATABASE CONNECTION
+// DATABASE CONNECTION & SERVER START
 // =====================================================
 
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => {
+const startServer = async () => {
+  try {
+    if (!process.env.MONGO_URI) {
+      throw new Error("MONGO_URI is missing from environment variables");
+    }
+
+    await mongoose.connect(process.env.MONGO_URI);
+
     console.log("MongoDB Connected Successfully");
 
-    app.listen(PORT, () => {
+    app.listen(PORT, "0.0.0.0", () => {
       console.log(`Server running on port ${PORT}`);
     });
-  })
-  .catch((err) => {
-    console.error("DB Connection Error:", err);
-  });
+  } catch (error) {
+    console.error("Server startup failed:", error);
+    process.exit(1);
+  }
+};
+
+startServer();
