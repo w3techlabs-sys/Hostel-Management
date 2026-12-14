@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+/* =====================================================
+   CHATGPT-STYLE MESSAGE TEXTAREA SCROLLBAR
+===================================================== */
+
+.message-textarea {
+  scrollbar-width: thin;
+  scrollbar-color: #475569 transparent;
+}
+
+.message-textarea::-webkit-scrollbar {
+  width: 6px;
+}
+
+.message-textarea::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.message-textarea::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 9999px;
+}
+
+.message-textarea::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
